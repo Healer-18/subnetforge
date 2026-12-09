@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subnetforge"
+version = "0.1.0"
+description = "Bittensor subnet launch kit & AI copilot — scaffold a subnet in minutes, not weeks."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Baize", email = "y371744503@gmail.com" }]
+keywords = ["bittensor", "subnet", "scaffolding", "cli", "hackathon"]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13",
+    "jinja2>=3.1",
+]
+
+[project.scripts]
+forge = "subnetforge.cli:app"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

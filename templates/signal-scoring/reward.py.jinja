@@ -1,0 +1,39 @@
+"""Reward function — Trading signal scoring ({{ project_title }}).
+Pure Python: no bittensor dependency, so `forge check` and pytest run offline.
+
+reference = {"returns": [float, ...], "stale": bool}
+"""
+
+from __future__ import annotations
+
+import math
+import statistics
+
+
+def _clip(value: float) -> float:
+    return min(1.0, max(0.0, float(value)))
+
+
+def reward(response, reference=None, *, history=None) -> float:
+    """Risk-adjusted score for one signal. Returns a float in [0, 1]."""
+    if not response:
+        return 0.0
+    ref = reference or {}
+    returns = [float(r) for r in ref.get("returns", [])]
+    if len(returns) < 2:
+        return 0.0
+    mean = statistics.fmean(returns)
+    # Epsilon guard: never divide by zero on flat return series.
+    vol = statistics.pstdev(returns) + 1e-9
+    raw = mean / vol
+    # Sharpe-style squash into [0, 1]; steady gains beat volatile gambles.
+    score = 0.5 + 0.5 * math.tanh(raw / 2.0)
+    # Stale signals (submitted after the move) are halved.
+    if ref.get("stale", False):
+        score *= 0.5
+    return _clip(score)
+
+
+def batch_reward(responses, reference=None) -> list[float]:
+    """Score a round of signals with a shared reference."""
+    return [reward(r, reference) for r in responses]

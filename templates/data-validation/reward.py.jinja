@@ -1,0 +1,35 @@
+"""Reward function — Data collection & validation ({{ project_title }}).
+Pure Python: no bittensor dependency, so `forge check` and pytest run offline.
+
+reference = {"valid": int, "total": int, "fresh": bool, "duplicates": int}
+"""
+
+from __future__ import annotations
+
+
+def _clip(value: float) -> float:
+    return min(1.0, max(0.0, float(value)))
+
+
+def reward(response, reference=None, *, history=None) -> float:
+    """Score one dataset submission. Returns a float in [0, 1]."""
+    if not response:
+        return 0.0
+    ref = reference or {}
+    total = int(ref.get("total", 0))
+    if total <= 0:
+        return 0.0
+    valid = int(ref.get("valid", 0))
+    duplicates = int(ref.get("duplicates", 0))
+    fresh = bool(ref.get("fresh", False))
+
+    validity = valid / total
+    freshness = 1.0 if fresh else 0.5
+    # Duplication: the more records already in the corpus, the less it is worth.
+    dedup = 1.0 - min(1.0, duplicates / total)
+    return _clip(validity * freshness * dedup)
+
+
+def batch_reward(responses, reference=None) -> list[float]:
+    """Score a round of submissions with a shared reference."""
+    return [reward(r, reference) for r in responses]

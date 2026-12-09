@@ -1,0 +1,30 @@
+"""Reward function — Storage / compute proof ({{ project_title }}).
+Pure Python: no bittensor dependency, so `forge check` and pytest run offline.
+
+reference = {"verified": int, "total": int, "uptime": float 0..1}
+"""
+
+from __future__ import annotations
+
+
+def _clip(value: float) -> float:
+    return min(1.0, max(0.0, float(value)))
+
+
+def reward(response, reference=None, *, history=None) -> float:
+    """Score one miner's proof round. Returns a float in [0, 1]."""
+    if not response:
+        return 0.0
+    ref = reference or {}
+    total = int(ref.get("total", 0))
+    if total <= 0:
+        return 0.0
+    verified = int(ref.get("verified", 0))
+    uptime = float(ref.get("uptime", 0.0))
+    # Unverified challenges score 0; uptime punishes selective availability.
+    return _clip((verified / total) * uptime)
+
+
+def batch_reward(responses, reference=None) -> list[float]:
+    """Score a round of proof submissions with a shared reference."""
+    return [reward(r, reference) for r in responses]

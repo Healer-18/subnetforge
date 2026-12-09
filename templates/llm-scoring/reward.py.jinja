@@ -1,0 +1,32 @@
+"""Reward function — LLM inference scoring ({{ project_title }}).
+Pure Python: no bittensor dependency, so `forge check` and pytest run offline.
+
+reference = {"quality": float 0..1, "similarity": float 0..1}
+  quality    — judged quality of this response (judge model / reference match)
+  similarity — max similarity to earlier responses this round (0 = unique)
+"""
+
+from __future__ import annotations
+
+
+def _clip(value: float) -> float:
+    return min(1.0, max(0.0, float(value)))
+
+
+def reward(response, reference=None, *, history=None) -> float:
+    """Score one LLM response. Returns a float in [0, 1]."""
+    if not response:
+        return 0.0
+    ref = reference or {}
+    quality = float(ref.get("quality", 0.5))
+    similarity = float(ref.get("similarity", 0.0))
+
+    # Duplication / template gaming: near-copies of earlier answers score ~0.
+    duplication_penalty = 0.9 if similarity > 0.85 else 0.0
+    raw = quality * (1.0 - duplication_penalty)
+    return _clip(raw)
+
+
+def batch_reward(responses, reference=None) -> list[float]:
+    """Score a round of responses with a shared reference."""
+    return [reward(r, reference) for r in responses]

@@ -1,0 +1,29 @@
+"""Reward function — Prediction market ({{ project_title }}).
+Pure Python: no bittensor dependency, so `forge check` and pytest run offline.
+
+reference = {"forecast": float 0..1, "outcome": 0 or 1}
+"""
+
+from __future__ import annotations
+
+
+def _clip(value: float) -> float:
+    return min(1.0, max(0.0, float(value)))
+
+
+def reward(response, reference=None, *, history=None) -> float:
+    """Brier-score one forecast against the realised outcome. Returns [0, 1]."""
+    if not response:
+        return 0.0
+    ref = reference or {}
+    if "forecast" not in ref or "outcome" not in ref:
+        return 0.0
+    forecast = float(ref["forecast"])
+    outcome = float(ref["outcome"])
+    # Brier score: quadratic penalty for confident-but-wrong forecasts.
+    return _clip(1.0 - (forecast - outcome) ** 2)
+
+
+def batch_reward(responses, reference=None) -> list[float]:
+    """Score a round of forecasts with a shared reference."""
+    return [reward(r, reference) for r in responses]
